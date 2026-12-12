@@ -221,7 +221,7 @@ export default function useDropdownMenu<ButtonElement extends HTMLElement = HTML
 		}
 
 		// Handle printable keys
-		if (/[a-zA-Z0-9./<>?;:"'`!@#$%^&*()\\[\]{}_+=|\\-~,]/.test(key)) {
+		if (key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
 			const index = itemRefs.findIndex(
 				(ref) =>
 					ref.current?.innerText?.toLowerCase().startsWith(key.toLowerCase()) ||

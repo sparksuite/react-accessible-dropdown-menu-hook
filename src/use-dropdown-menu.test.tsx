@@ -8,9 +8,10 @@ import { UserEvent } from '@testing-library/user-event/dist/types/setup/setup';
 // A mock component for testing the Hook
 interface Props {
 	options?: DropdownMenuOptions;
+	labels?: string[];
 }
 
-const TestComponent: React.FC<Props> = ({ options }) => {
+const TestComponent: React.FC<Props> = ({ options, labels }) => {
 	const [itemCount, setItemCount] = useState(4);
 	const { buttonProps, itemProps, isOpen, setIsOpen, moveFocus } = useDropdownMenu(itemCount, options);
 
@@ -31,7 +32,7 @@ const TestComponent: React.FC<Props> = ({ options }) => {
 						onClick={clickHandlers[i]}
 						href={i > 1 ? 'https://example.com' : undefined}
 					>
-						{i + 1} Item
+						{labels?.[i] ?? `${i + 1} Item`}
 					</a>
 				))}
 			</div>
@@ -409,6 +410,33 @@ it('Moves the focus to the menu item with a label that starts with the correspon
 	await user.keyboard('3');
 
 	expect(screen.getByText('3 Item')).toHaveFocus();
+});
+
+it.each(['{Delete}', '{Home}', '{End}', '{Control>}d{/Control}', '{Meta>}d{/Meta}', '{Alt>}d{/Alt}'])(
+	'Does not move focus by label when pressing %s',
+	async (keys) => {
+		const { user } = setup(<TestComponent labels={['Copy', 'Delete file', 'Home page', 'End session']} />);
+
+		await user.tab();
+		await user.keyboard('{Enter}');
+		await user.keyboard(keys);
+
+		expect(screen.getByText('Copy')).toHaveFocus();
+	}
+);
+
+it.each([
+	['-', '- Draft'],
+	['é', 'Éditer'],
+	['{Shift>}D{/Shift}', 'Delete file'],
+])('Moves focus by label when pressing %s', async (keys, label) => {
+	const { user } = setup(<TestComponent labels={['Copy', '- Draft', 'Éditer', 'Delete file']} />);
+
+	await user.tab();
+	await user.keyboard('{Enter}');
+	await user.keyboard(keys);
+
+	expect(screen.getByText(label)).toHaveFocus();
 });
 
 it('Moves the focus to the provided menu item when `moveFocus` is called', async () => {
