@@ -8,9 +8,10 @@ import { UserEvent } from '@testing-library/user-event/dist/types/setup/setup';
 // A mock component for testing the Hook
 interface Props {
 	options?: DropdownMenuOptions;
+	labels?: string[];
 }
 
-const TestComponent: React.FC<Props> = ({ options }) => {
+const TestComponent: React.FC<Props> = ({ options, labels }) => {
 	const [itemCount, setItemCount] = useState(4);
 	const { buttonProps, itemProps, isOpen, setIsOpen, moveFocus } = useDropdownMenu(itemCount, options);
 
@@ -31,7 +32,7 @@ const TestComponent: React.FC<Props> = ({ options }) => {
 						onClick={clickHandlers[i]}
 						href={i > 1 ? 'https://example.com' : undefined}
 					>
-						{i + 1} Item
+						{labels?.[i] ?? `${i + 1} Item`}
 					</a>
 				))}
 			</div>
@@ -409,6 +410,82 @@ it('Moves the focus to the menu item with a label that starts with the correspon
 	await user.keyboard('3');
 
 	expect(screen.getByText('3 Item')).toHaveFocus();
+});
+
+it('Does not move the focus by label when pressing a non-character key', async () => {
+	const { user } = setup(<TestComponent labels={['Copy', 'Delete file', 'Home page', 'End session']} />);
+
+	await user.tab();
+
+	await user.keyboard('{Enter}');
+
+	await user.keyboard('{Delete}');
+
+	expect(screen.getByText('Copy')).toHaveFocus();
+
+	await user.keyboard('{Home}');
+
+	expect(screen.getByText('Copy')).toHaveFocus();
+
+	await user.keyboard('{End}');
+
+	expect(screen.getByText('Copy')).toHaveFocus();
+});
+
+it('Does not move the focus by label when pressing a shortcut', async () => {
+	const { user } = setup(<TestComponent labels={['Copy', 'Delete file', 'Home page', 'End session']} />);
+
+	await user.tab();
+
+	await user.keyboard('{Enter}');
+
+	await user.keyboard('{Control>}d{/Control}');
+
+	expect(screen.getByText('Copy')).toHaveFocus();
+
+	await user.keyboard('{Meta>}d{/Meta}');
+
+	expect(screen.getByText('Copy')).toHaveFocus();
+
+	await user.keyboard('{Alt>}d{/Alt}');
+
+	expect(screen.getByText('Copy')).toHaveFocus();
+});
+
+it('Moves the focus to a menu item with a label that starts with a hyphen', async () => {
+	const { user } = setup(<TestComponent labels={['Copy', '- Draft', 'Éditer', 'Delete file']} />);
+
+	await user.tab();
+
+	await user.keyboard('{Enter}');
+
+	await user.keyboard('-');
+
+	expect(screen.getByText('- Draft')).toHaveFocus();
+});
+
+it('Moves the focus to a menu item with a label that starts with the accented letter typed', async () => {
+	const { user } = setup(<TestComponent labels={['Copy', '- Draft', 'Éditer', 'Delete file']} />);
+
+	await user.tab();
+
+	await user.keyboard('{Enter}');
+
+	await user.keyboard('é');
+
+	expect(screen.getByText('Éditer')).toHaveFocus();
+});
+
+it('Moves the focus by label when typing a character with Shift held', async () => {
+	const { user } = setup(<TestComponent labels={['Copy', '- Draft', 'Éditer', 'Delete file']} />);
+
+	await user.tab();
+
+	await user.keyboard('{Enter}');
+
+	await user.keyboard('{Shift>}D{/Shift}');
+
+	expect(screen.getByText('Delete file')).toHaveFocus();
 });
 
 it('Moves the focus to the provided menu item when `moveFocus` is called', async () => {
